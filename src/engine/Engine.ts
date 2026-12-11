@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Car } from '../Scene/Car.ts'
 
 export class Engine{
     private scene: THREE.Scene;
@@ -18,6 +19,17 @@ export class Engine{
 
         this.camera.position.z = 5;
 
+        //light
+        const ambient = new THREE.AmbientLight()
+        const sunlight = new THREE.DirectionalLight(
+            0xffffff,
+            3
+        )
+
+        sunlight.position.set(5,10,5)
+
+
+
         this.renderer = new THREE.WebGLRenderer({
             antialias: true
         })
@@ -29,27 +41,20 @@ export class Engine{
 
         container.appendChild(this.renderer.domElement)
 
-        //cube
 
-        const geometry = new THREE.BoxGeometry(1,1,1);
-        const material = new THREE.MeshStandardMaterial({color:0x4488ff})
-        const cube = new THREE.Mesh(geometry,material)
+        //car model
+        const car = new Car();
 
-        this.scene.add(cube)
+        this.scene.add(car.group);
+        this.camera.position.set(5,3,6);
+        this.camera.lookAt(0,0.8,0)
 
-        //lighting
-        const light = new THREE.DirectionalLight(0xffffff,3);
-        light.position.set(5,5,5);
-        this.scene.add(light);
-
-        //animation
-        this.animate(cube);
+        this.animate(car.group)
     }
 
-    private animate(cube: THREE.Mesh){
-        requestAnimationFrame(() => this.animate(cube));
-        cube.rotation.x += 0.01;
-        cube.rotation.y += 0.01; 
+    private animate(object: THREE.Object3D){
+        requestAnimationFrame(() => this.animate(object));
+        object.rotation.y += 0.003;
         this.renderer.render(this.scene, this.camera)
     }
 }
