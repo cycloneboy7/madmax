@@ -5,6 +5,7 @@ export class Engine{
     private scene: THREE.Scene;
     private camera: THREE.PerspectiveCamera;
     private renderer: THREE.WebGLRenderer;
+    private animationFrameId: number | null = null;
 
     constructor(container: HTMLElement) {
         this.scene = new THREE.Scene();
@@ -58,8 +59,16 @@ export class Engine{
     }
 
     private animate(object: THREE.Object3D){
-        requestAnimationFrame(() => this.animate(object));
+        this.animationFrameId = requestAnimationFrame(() => this.animate(object));
         object.rotation.y += 0.003;
         this.renderer.render(this.scene, this.camera)
+    }
+
+    public dispose() {
+        if (this.animationFrameId !== null) {
+            cancelAnimationFrame(this.animationFrameId);
+        }
+        this.renderer.dispose();
+        this.renderer.domElement.remove();
     }
 }

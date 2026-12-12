@@ -8,69 +8,145 @@ export class Car {
         
         this.createBody()
         this.createCabin()
-        this.createWheels()
-        this.createLights()
+        this.createWindows()
+        //this.createWheels()
+        //this.createLights()
     }
 
     private createBody() {
-
-        const bodyMaterial = new THREE.MeshStandardMaterial({
-            color: 0xb52d20,
-            roughness: 0.45,
-            metalness: 0.25
-        })
-        const chassis = new THREE.Mesh(
-            new THREE.BoxGeometry(1.8,0.45,3.5),
-            bodyMaterial
-        )
-
-        chassis.position.y = 0.7;
-        this.group.add(chassis)
+        const profile = new THREE.Shape()
+        profile.moveTo(-2.35,0.35)
 
         //front hood
-        const hood = new THREE.Mesh(
-            new THREE.BoxGeometry(1.8,0.25,1.1),
-            bodyMaterial
+        profile.lineTo(-2.35,0.82)
+        profile.lineTo(-1.0,0.86)
+
+        //middle hood
+        profile.lineTo(1.1,0.88)
+
+        //rear deck
+        profile.lineTo(2.15,0.82)
+        profile.lineTo(2.25,0.60)
+
+        //lower deck
+        profile.lineTo(2.05,0.35)
+        profile.lineTo(-1.85,0.31)
+
+        profile.closePath()
+
+        const geometry = new THREE.ExtrudeGeometry(
+            profile,
+            {
+                depth: 1.7,
+                bevelEnabled: true,
+                bevelThickness: 0.08,
+                bevelSize: 0.05,
+                bevelSegments: 3
+            }
+        )
+        
+        geometry.translate(0,0,-0.85)
+        geometry.rotateY(-Math.PI/2)
+
+        const material = new THREE.MeshStandardMaterial({
+            color: 0x3b4557,
+            roughness:0.5,
+            metalness:0.2
+        })
+
+        const body = new THREE.Mesh(
+            geometry,
+            material
         )
 
-        hood.position.set(0,0.98,-1.05)
-        this.group.add(hood)
+        body.castShadow = true;
+        body.receiveShadow = true
 
-        //Front Bumper
-        const bumper = new THREE.Mesh(
-            new THREE.BoxGeometry(1.9,0.18,0.2),
-            new THREE.MeshStandardMaterial({
-                color: 0x222222
-            })
-        )
-        bumper.position.set(0,0.55,-1.85)
-        this.group.add(bumper)
+        this.group.add(body)
     }
 
     private createCabin() {
-        const cabin = new THREE.Mesh(
-            new THREE.BoxGeometry(1.4,0.75,1.5),
-            new THREE.MeshStandardMaterial({
-                color: 0x252d38,
-                roughness: 0.3
-            })
+        const cabinProfile = new THREE.Shape();
+
+        cabinProfile.moveTo(-0.96,0.83)
+
+        // front windsheild slop
+        cabinProfile.lineTo(-0.34,1.32)
+
+        //roof
+        cabinProfile.lineTo(0.38,1.32)
+
+        // rear windsheild slop
+        cabinProfile.lineTo(1.94,0.86)
+        
+        // lower rear edge
+        cabinProfile.lineTo(1.88,0.80)
+
+        cabinProfile.lineTo(-0.92,0.80)
+
+        cabinProfile.closePath()
+
+        // Into 3D
+
+        const cabinGeometry = new THREE.ExtrudeGeometry(
+            cabinProfile,
+            {
+                depth: 1.32,
+                bevelEnabled: true,
+                bevelThickness: 0.08,
+                bevelSegments: 3,
+                bevelSize: 0.045
+            }
         )
 
-        cabin.position.set(0,1.3,0.25);
-        this.group.add(cabin);
+        cabinGeometry.translate(0,0,-0.66)
+        cabinGeometry.rotateY(-Math.PI/2)
 
-        //roofs
-        const roof = new THREE.Mesh(
-            new THREE.BoxGeometry(1.4,0.12,1.3),
-            new THREE.MeshStandardMaterial({
-                color: 0xb52d20
-            })
-        )
+        //Colour
+        const cabinMaterial = new THREE.MeshStandardMaterial({
+            color: 0x3b4557,
+            roughness: 0.45,
+            metalness: 0.2
+        })
 
-        roof.position.set(0,1.75,0.25)
-        this.group.add(roof);
+        // Mesh
+        const cabin = new THREE.Mesh(cabinGeometry, cabinMaterial)
+        cabin.castShadow = true;
+        cabin.receiveShadow = true;
+
+        this.group.add(cabin)
     }
 
+    private createWindows() {
+        const windowShape = new THREE.Shape();
+        windowShape.moveTo(-0.78,0.90)
+        windowShape.lineTo(-0.30,1.27)
+        windowShape.lineTo(0.42,1.27)
+        windowShape.lineTo(0.84,0.91)
+
+        windowShape.closePath()
+
+        const windowGeometry = new THREE.ShapeGeometry(windowShape)
+        windowGeometry.rotateY(-Math.PI/2)
+
+        const glassMaterial = new THREE.MeshStandardMaterial({
+            color: 0x263d50,
+            roughness:0.2,
+            metalness: 0.3,
+            transparent: true,
+            opacity: 0.85,
+            side: THREE.DoubleSide
+        })
+
+        // LEFT AND RIGHT
+        for (const side of [-1,1]) {
+            const windowMesh = new THREE.Mesh(windowGeometry, glassMaterial)
+            windowMesh.position.set(side*0.755, 0,0)
+            this.group.add(windowMesh)
+        }
+    }
+
+    
     private createWheels() {
         const wheelMaterial = new THREE.MeshStandardMaterial({
             color: 0x151515,

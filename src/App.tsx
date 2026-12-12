@@ -7,7 +7,10 @@ function App() {
 
   useEffect(() => {
     if (!mountRef.current) return;
-    new Engine(mountRef.current);
+    const engine = new Engine(mountRef.current);
+    return () => {
+      engine.dispose();
+    };
   }, [])
 
 
