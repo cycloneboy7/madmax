@@ -20,13 +20,14 @@ export class Engine{
         this.camera.position.z = 5;
 
         //light
-        const ambient = new THREE.AmbientLight()
-        const sunlight = new THREE.DirectionalLight(
-            0xffffff,
-            3
-        )
-
+        const ambient = new THREE.AmbientLight(0xffffff, 1.5)
+        this.scene.add(ambient)
+        const sunlight = new THREE.DirectionalLight(0xffffff,3)
         sunlight.position.set(5,10,5)
+        this.scene.add(sunlight)
+
+        const hemishpere = new THREE.HemisphereLight(0xffffff,0x806050,2)
+        this.scene.add(hemishpere)
 
 
 
@@ -38,6 +39,10 @@ export class Engine{
             window.innerWidth,
             window.innerHeight
         )
+
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.2;
 
         container.appendChild(this.renderer.domElement)
 
