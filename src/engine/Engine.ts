@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Car } from '../Scene/Car.ts'
+import { Desert } from '../Scene/Desert.ts'
 
 export class Engine{
     private scene: THREE.Scene;
@@ -54,6 +55,10 @@ export class Engine{
         this.scene.add(car.group);
         this.camera.position.set(5,3,6);
         this.camera.lookAt(0,0.8,0)
+
+        //desert
+        const desert = new Desert()
+        this.scene.add(desert.group)
 
         this.animate(car.group)
     }

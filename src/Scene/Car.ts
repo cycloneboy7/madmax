@@ -61,6 +61,9 @@ export class Car {
 
     this.glassMat = new THREE.MeshBasicMaterial({
       color: 0x294957,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
       side: THREE.DoubleSide
     });
 
@@ -256,7 +259,7 @@ export class Car {
       this.addMesh(
         geometry,
         this.glassMat,
-        [side * 0.755, 0, 0]
+        [side * 0.765, 0, 0]
       );
 
       // C-pillar louvers
