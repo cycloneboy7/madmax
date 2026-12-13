@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { Car } from '../Scene/Car.ts'
 import { Desert } from '../Scene/Desert.ts'
+import { Mountains } from '../Scene/Mountains.ts'
+import { Planet } from '../Scene/Planet.ts'
+import { DesertProps } from '../Scene/desertProps.ts';
 
 export class Engine{
     private scene: THREE.Scene;
@@ -31,7 +34,8 @@ export class Engine{
         const hemishpere = new THREE.HemisphereLight(0xffffff,0x806050,2)
         this.scene.add(hemishpere)
 
-
+        this.scene.background = new THREE.Color(0xe9a66e)
+        this.scene.fog = new THREE.Fog(0xe9a66e,35,120)
 
         this.renderer = new THREE.WebGLRenderer({
             antialias: true
@@ -47,6 +51,18 @@ export class Engine{
         this.renderer.toneMappingExposure = 1.2;
 
         container.appendChild(this.renderer.domElement)
+
+        //Mountains
+        const mountains = new Mountains()
+        this.scene.add(mountains.group)
+
+        //Planets
+        const planet = new Planet();
+        this.scene.add(planet.group)
+
+        //Desert props
+        const props = new DesertProps()
+        this.scene.add(props.group)
 
 
         //car model

@@ -5,9 +5,7 @@ export class Mountains {
 
     constructor() {
         this.group = new THREE.Group()
-
-
-
+        this.createMountainLayers()
     }
 
     private createLayer(z:number, color: number, peaks: [number,number][]) {
@@ -38,6 +36,46 @@ export class Mountains {
             0xb87954,
             [
                 [-55,4],
+                [-43,12],
+                [-32,7],
+                [-17,17],
+                [-5,8],
+                [10,14],
+                [23,6],
+                [38,15],
+                [52,8]
+            ]
+        )
+
+        this.createLayer(
+            -40,
+            0xa96340,
+            [
+                [-55,3],
+                [-42,9],
+                [-29,5],
+                [-16,13],
+                [-2,6],
+                [12,11],
+                [28,5],
+                [42,10],
+                [55,4]
+            ]
+        )
+
+        this.createLayer(
+            -27,
+            0x88472f,
+            [
+                [-55,2],
+                [-40,7],
+                [-25,3],
+                [-12,9],
+                [2,4],
+                [18,8],
+                [35,3],
+                [48,7],
+                [55,2]
             ]
         )
     }
