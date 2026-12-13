@@ -27,16 +27,26 @@ export class Engine{
         //light
         const ambient = new THREE.AmbientLight(0xffffff, 1.5)
         this.scene.add(ambient)
-        const sunlight = new THREE.DirectionalLight(0xffffff,3)
-        sunlight.position.set(5,10,5)
+        const sunlight = new THREE.DirectionalLight(0xffc58a,3)
+        sunlight.position.set(-20,30,-10)
+        sunlight.castShadow = true;
+        sunlight.shadow.mapSize.set(2048,2048)
+
+        sunlight.shadow.camera.left = -50
+        sunlight.shadow.camera.right = 50
+        sunlight.shadow.camera.top = 50
+        sunlight.shadow.camera.bottom = -50
+
         this.scene.add(sunlight)
 
-        const hemishpere = new THREE.HemisphereLight(0xffffff,0x806050,2)
-        this.scene.add(hemishpere)
+        const hemisphereLight= new THREE.HemisphereLight(0xffd9b0,0x70452e,2)
+        this.scene.add(hemisphereLight)
 
         this.scene.background = new THREE.Color(0xe9a66e)
         this.scene.fog = new THREE.Fog(0xe9a66e,35,120)
 
+
+        //renderer
         this.renderer = new THREE.WebGLRenderer({
             antialias: true
         })
@@ -49,6 +59,9 @@ export class Engine{
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.2;
+        this.renderer.shadowMap.enabled = true;
+
+        this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
         container.appendChild(this.renderer.domElement)
 
