@@ -15,7 +15,9 @@ function App() {
 
 
   return (
-    <div ref={mountRef} id='engine' style={{ width: '100vw', height: '100vh' }} />
+    <main className="experience">
+      <div ref={mountRef} id='engine'></div>
+    </main>
   )
 }
 

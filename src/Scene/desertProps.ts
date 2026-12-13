@@ -3,6 +3,9 @@ import { Cactus } from './Cactus';
 
 export class DesertProps {
     public group: THREE.Group;
+    private movingProps: THREE.Group[] = [];
+
+    private readonly RECYCLE_DISTANCE = 100
 
     constructor() {
         this.group = new THREE.Group()
@@ -34,7 +37,13 @@ export class DesertProps {
 
             rock.scale.y = Math.random() * 0.8 + 0.5
 
-            this.group.add(rock)
+            const prop = new THREE.Group()
+            prop.add(rock)
+
+            this.movingProps.push(prop)
+            this.group.add(prop)
+            rock.castShadow = true;
+            rock.receiveShadow = true;
         }
     }
 
@@ -51,7 +60,18 @@ export class DesertProps {
             const scale = Math.random()*0.5+0.7;
             cactus.group.scale.setScalar(scale)
 
+            this.movingProps.push(cactus.group)
             this.group.add(cactus.group)
+        }
+    }
+
+    public update(delta: number, speed: number) {
+        for (const prop of this.movingProps) {
+            prop.position.z += speed * delta
+
+            if (prop.position.z>15){
+                prop.position.z -= this.RECYCLE_DISTANCE
+            }
         }
     }
 }

@@ -4,12 +4,22 @@ import { Desert } from '../Scene/Desert.ts'
 import { Mountains } from '../Scene/Mountains.ts'
 import { Planet } from '../Scene/Planet.ts'
 import { DesertProps } from '../Scene/desertProps.ts';
+import { Sun } from '../Scene/Sun.ts'
+import { Road } from '../Scene/Road.ts';
+import { CarController } from '../controls/CarController.ts';
+import { CameraController } from '../controls/CameraController.ts';
 
 export class Engine{
     private scene: THREE.Scene;
     private camera: THREE.PerspectiveCamera;
     private renderer: THREE.WebGLRenderer;
     private animationFrameId: number | null = null;
+    private clock: THREE.Clock = new THREE.Clock();
+    private road: Road;
+    private desertProps!: DesertProps
+    private carController!: CarController
+    private cameraController !: CameraController
+    private resizeObserver: ResizeObserver | null = null
 
     constructor(container: HTMLElement) {
         this.scene = new THREE.Scene();
@@ -51,19 +61,20 @@ export class Engine{
             antialias: true
         })
 
-        this.renderer.setSize(
-            window.innerWidth,
-            window.innerHeight
-        )
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2))
 
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.2;
+        this.renderer.toneMappingExposure = 1.1;
         this.renderer.shadowMap.enabled = true;
 
         this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
         container.appendChild(this.renderer.domElement)
+        this.resizeObserver = new ResizeObserver(this.handleResize)
+        this.resizeObserver.observe(container)
+
+        this.handleResize()
 
         //Mountains
         const mountains = new Mountains()
@@ -74,9 +85,12 @@ export class Engine{
         this.scene.add(planet.group)
 
         //Desert props
-        const props = new DesertProps()
-        this.scene.add(props.group)
+        this.desertProps = new DesertProps();
+        this.scene.add(this.desertProps.group)
 
+        //sun
+        const sun = new Sun()
+        this.scene.add(sun.group)
 
         //car model
         const car = new Car();
@@ -85,16 +99,50 @@ export class Engine{
         this.camera.position.set(5,3,6);
         this.camera.lookAt(0,0.8,0)
 
+        car.group.traverse((object) => {
+            if(object instanceof THREE.Mesh) {
+                object.castShadow = true;
+                object.receiveShadow = true;
+            }
+        })
+
+        this.carController = new CarController(car.group)
+        this.cameraController = new CameraController(this.camera, car.group)
+
         //desert
         const desert = new Desert()
         this.scene.add(desert.group)
 
-        this.animate(car.group)
-    }
+        //road
+        this.road = new Road();
+        this.scene.add(this.road.group)
 
-    private animate(object: THREE.Object3D){
-        this.animationFrameId = requestAnimationFrame(() => this.animate(object));
-        object.rotation.y += 0.003;
+        this.animate()
+    }
+    private handleResize = () => {
+        const canvas = this.renderer.domElement
+        const container = canvas.parentElement
+
+        if(!container) return;
+
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        if(width === 0 || height === 0) return
+
+        this.camera.aspect= width/height
+        this.camera.updateProjectionMatrix()
+
+        this.renderer.setSize(width,height,false)
+    }
+    private animate = () => {
+        const speed = this.carController.getSpeed()
+        this.animationFrameId = requestAnimationFrame(this.animate)
+        const delta = this.clock.getDelta()
+        this.road.update(delta,speed)
+        this.desertProps.update(delta,speed);
+        this.carController.update(delta)
+        this.cameraController.update(delta)
         this.renderer.render(this.scene, this.camera)
     }
 
@@ -102,6 +150,9 @@ export class Engine{
         if (this.animationFrameId !== null) {
             cancelAnimationFrame(this.animationFrameId);
         }
+
+        this.resizeObserver?.disconnect()
+        this.resizeObserver = null
         this.renderer.dispose();
         this.renderer.domElement.remove();
     }
