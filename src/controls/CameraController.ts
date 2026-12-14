@@ -1,25 +1,59 @@
 import * as THREE from 'three';
 
+type CameraMode = 'menu' | 'driving'
+
 export class CameraController {
     private camera: THREE.PerspectiveCamera;
     private car: THREE.Group
 
-    private offset = new THREE.Vector3(0,3.5,8)
-    private lookOffset = new THREE.Vector3(0,1,-8)
+    private mode: CameraMode = 'menu'
+
+    private menuOffset = new THREE.Vector3(4.6, 4.9, -15.5)
+    private drivingOffset = new THREE.Vector3(0,3.5,8)
+
+    private menuLookOffset = new THREE.Vector3(0,1,-1)
+    private drivinglookOffset = new THREE.Vector3(0,1,-8)
 
     constructor(camera: THREE.PerspectiveCamera, car: THREE.Group) {
         this.camera = camera;
         this.car = car;
+
+        this.camera.position.copy(
+            this.car.position.clone().add(this.menuOffset)
+        )
+
+        this.camera.lookAt(
+            this.car.position.clone().add(this.menuLookOffset)
+        )
+    }
+
+    public setMode(mode:CameraMode) {
+        this.mode = mode;
     }
 
     public update(delta: number) {
-        const targetPosition = this.car.position.clone().add(this.offset)
-        const taretLookAt = this.car.position.clone().add(this.lookOffset)
 
-        this.camera.position.lerp(
-            targetPosition, 1 - Math.exp(-5*delta)
-        )
+        const targetOffset = this.mode === 'menu'?this.menuOffset:this.drivingOffset
+        const targetLookOffset = this.mode === 'menu'?this.menuLookOffset:this.drivinglookOffset
+        const targetPosition = this.car.position.clone().add(targetOffset)
+        const targetLookAt = this.car.position.clone().add(targetLookOffset)
 
-        this.camera.lookAt(taretLookAt)
+        const smoothness = 1 - Math.exp(-4 * delta);
+
+        this.camera.position.lerp(targetPosition, smoothness);
+
+        const currentLook = new THREE.Vector3();
+        this.camera.getWorldDirection(currentLook);
+
+        const desiredLook = targetLookAt
+            .clone()
+            .sub(this.camera.position)
+            .normalize();
+
+        currentLook.lerp(desiredLook, smoothness);
+
+        this.camera.lookAt(
+            this.camera.position.clone().add(currentLook)
+        );
     }
 }

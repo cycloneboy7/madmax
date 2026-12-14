@@ -146,6 +146,10 @@ export class Engine{
         this.renderer.render(this.scene, this.camera)
     }
 
+    public startDriving() {
+        this.cameraController.setMode('driving');
+    }
+
     public dispose() {
         if (this.animationFrameId !== null) {
             cancelAnimationFrame(this.animationFrameId);

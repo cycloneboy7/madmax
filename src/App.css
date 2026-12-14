@@ -1,33 +1,207 @@
-* {
-  box-shadow: border-box;
-}
-
-html,
-body,
-#root {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-}
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Chakra+Petch:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 .experience {
-  width: 100%;
-  height: 100%;
-  margin: 0;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
-  background: #1b1411;
+  background: #e9a66e;
 }
 
 #engine {
   position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  inset: 0;
 }
 
-#engine canvas{
- display: block;
- width: 100%; 
- height: 100%; 
+#engine canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.game-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 96px clamp(40px, 8vw, 120px);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #f8f5ef;
+  pointer-events: none;
+  user-select: none;
+}
+
+.game-menu-frame {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(255, 252, 246, 0.45);
+  pointer-events: none;
+}
+
+.game-header {
+  position: absolute;
+  top: 34px;
+  left: 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.game-version {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 4.5px;
+  line-height: 1;
+  color: #f8f5ef;
+}
+
+.game-edition {
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 4.2px;
+  color: rgba(248, 245, 239, 0.72);
+  text-transform: uppercase;
+}
+
+.game-title {
+  position: relative;
+  max-width: min(42vw, 480px);
+  text-align: left;
+}
+
+.game-title::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 1px;
+  margin-bottom: 18px;
+  background: rgba(248, 245, 239, 0.85);
+}
+
+.game-title h1 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(50px, 6.8vw, 102px);
+  line-height: 0.88;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #f8f5ef;
+  text-shadow: 0 2px 24px rgba(72, 34, 12, 0.12);
+}
+
+.game-actions {
+  position: relative;
+}
+
+.game-actions button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  min-width: 220px;
+  padding: 12px 4px 13px 0;
+  border: none;
+  border-bottom: 1px solid rgba(248, 245, 239, 0.5);
+  background: transparent;
+  color: #f8f5ef;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.6px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease, padding-left 0.25s ease;
+}
+
+.game-actions button:hover {
+  border-bottom-color: #ffffff;
+  color: #ffffff;
+  padding-left: 6px;
+}
+
+.game-actions button span {
+  display: inline-block;
+  font-size: 13px;
+  transition: transform 0.25s ease;
+}
+
+.game-actions button:hover span {
+  transform: translateX(4px);
+}
+
+.game-footer {
+  position: absolute;
+  bottom: 34px;
+  left: 38px;
+  right: 38px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 2.8px;
+  color: rgba(248, 245, 239, 0.88);
+  text-transform: uppercase;
+}
+
+.game-footer span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.game-footer span:first-child::after {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  background: rgba(248, 245, 239, 0.65);
+}
+
+@media (max-width: 640px) {
+  .game-menu {
+    justify-content: flex-start;
+    padding: 20vh 28px 96px;
+    gap: 24px;
+  }
+
+  .game-menu-frame {
+    inset: 10px;
+  }
+
+  .game-header {
+    top: 24px;
+    left: 24px;
+  }
+
+  .game-title {
+    max-width: 100%;
+  }
+
+  .game-title h1 {
+    font-size: clamp(44px, 13vw, 68px);
+  }
+
+  .game-footer {
+    bottom: 24px;
+    left: 24px;
+    right: 24px;
+    gap: 12px;
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+
+  .game-footer span:first-child {
+    gap: 12px;
+  }
 }
