@@ -9,11 +9,11 @@ export class Planet {
     }
 
     private createPlanet() {
-        const geometry = new THREE.SphereGeometry(9,48,48)
-        const material = new THREE.MeshBasicMaterial(({color: 0xc66b50}));
+        const geometry = new THREE.SphereGeometry(41.5,48,48)
+        const material = new THREE.MeshBasicMaterial(({color: 0xc66b50,fog:false}));
         const planet = new THREE.Mesh(geometry, material)
 
-        planet.position.set(20,17,-65)
+        planet.position.set(83,74,-320)
 
         this.group.add(planet);
     }

@@ -3,12 +3,15 @@ import * as THREE from 'three';
 
 export class Car {
   public group: THREE.Group;
+  public wheelGroups: THREE.Group[] = []
+  public frontWheelPivots: THREE.Group[] = []
 
   private bodyMat!: THREE.MeshToonMaterial;
   private trimMat!: THREE.MeshToonMaterial;
   private chromeMat!: THREE.MeshToonMaterial;
   private glassMat!: THREE.MeshBasicMaterial;
   private lightMat!: THREE.MeshToonMaterial;
+  
 
   private geometries: THREE.BufferGeometry[] = [];
 
@@ -390,9 +393,10 @@ export class Car {
     z: number,
     isRear: boolean
   ) {
-    const wheel = new THREE.Group();
+    const pivot = new THREE.Group();
+    pivot.position.set(x, 0.42, z);
 
-    wheel.position.set(x, 0.42, z);
+    const wheel = new THREE.Group();
 
     const width = isRear ? 0.37 : 0.31;
 
@@ -440,7 +444,12 @@ export class Car {
     hub.rotation.z = Math.PI / 2;
     wheel.add(hub);
 
-    this.group.add(wheel);
+    pivot.add(wheel);
+    this.group.add(pivot)
+    this.wheelGroups.push(wheel)
+    if(!isRear) {
+      this.frontWheelPivots.push(pivot)
+    }
   }
 
   private createWheels() {

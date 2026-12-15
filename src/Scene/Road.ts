@@ -5,9 +5,9 @@ export class Road{
 
     private markings: THREE.Mesh[] = [];
 
-    private readonly MARKING_COUNT = 12;
+    private readonly MARKING_COUNT = 22;
     private readonly SPACING = 9
-    private readonly TOTAL_LENGTH = 108
+    private readonly TOTAL_LENGTH = 198
 
     constructor(){
         this.group = new THREE.Group();
@@ -16,7 +16,7 @@ export class Road{
     }
 
     private createRoad() {
-        const geometry = new THREE.PlaneGeometry(9,120)
+        const geometry = new THREE.PlaneGeometry(9,220)
         geometry.rotateX(-Math.PI/2)
 
         const material = new THREE.MeshStandardMaterial({
@@ -26,7 +26,7 @@ export class Road{
 
         const road = new THREE.Mesh(geometry, material)
 
-        road.position.y = 0.01;
+        road.position.set(0,0.01,-50)
         road.receiveShadow = true;
 
         this.group.add(road);
@@ -41,7 +41,7 @@ export class Road{
 
             const line = new THREE.Mesh(geometry,material)
 
-            line.position.set(0,0.025,-50+i*this.SPACING)
+            line.position.set(0,0.025,-140+i*this.SPACING)
             this.markings.push(line)
             this.group.add(line)
         }

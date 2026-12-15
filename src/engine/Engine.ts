@@ -5,10 +5,10 @@ import { Mountains } from '../Scene/Mountains.ts'
 import { Planet } from '../Scene/Planet.ts'
 import { DesertProps } from '../Scene/desertProps.ts';
 import { Sun } from '../Scene/Sun.ts'
-import { Road } from '../Scene/Road.ts';
 import { CarController } from '../controls/CarController.ts';
 import { CameraController } from '../controls/CameraController.ts';
 import { SkyTitle } from '../Scene/skyTitle.ts'
+import { TireTrails } from '../Scene/TireTrails.ts';
 
 export class Engine{
     private scene: THREE.Scene;
@@ -16,13 +16,16 @@ export class Engine{
     private renderer: THREE.WebGLRenderer;
     private animationFrameId: number | null = null;
     private clock: THREE.Clock = new THREE.Clock();
-    private road: Road;
     private desertProps!: DesertProps
+    private desert!: Desert;
     private carController!: CarController
     private cameraController !: CameraController
     private resizeObserver: ResizeObserver | null = null
     private skyTitle!: SkyTitle
     private disposed = false
+    private car!: Car
+    private tireTrails!: TireTrails
+    private isDriving = false
 
     constructor(container: HTMLElement) {
         this.scene = new THREE.Scene();
@@ -56,7 +59,7 @@ export class Engine{
         this.scene.add(hemisphereLight)
 
         this.scene.background = new THREE.Color(0xe9a66e)
-        this.scene.fog = new THREE.Fog(0xe9a66e,35,120)
+        this.scene.fog = new THREE.Fog(0xe9a66e,45,140)
 
 
         //renderer
@@ -88,7 +91,7 @@ export class Engine{
         this.scene.add(planet.group)
 
         //Desert props
-        this.desertProps = new DesertProps();
+        this.desertProps = new DesertProps(this.renderer.capabilities.getMaxAnisotropy())
         this.scene.add(this.desertProps.group)
 
         //sun
@@ -104,29 +107,28 @@ export class Engine{
         });
 
         //car model
-        const car = new Car();
+        this.car = new Car();
 
-        this.scene.add(car.group);
+        this.scene.add(this.car.group);
         this.camera.position.set(5,3,6);
         this.camera.lookAt(0,0.8,0)
 
-        car.group.traverse((object) => {
+        this.car.group.traverse((object) => {
             if(object instanceof THREE.Mesh) {
                 object.castShadow = true;
                 object.receiveShadow = true;
             }
         })
 
-        this.carController = new CarController(car.group)
-        this.cameraController = new CameraController(this.camera, car.group)
+        this.carController = new CarController(this.car.group,this.car.wheelGroups,this.car.frontWheelPivots)
+        this.cameraController = new CameraController(this.camera, this.car.group)
+
+        this.tireTrails = new TireTrails()
+        this.scene.add(this.tireTrails.group)
 
         //desert
-        const desert = new Desert()
-        this.scene.add(desert.group)
-
-        //road
-        this.road = new Road();
-        this.scene.add(this.road.group)
+        this.desert = new Desert(this.renderer.capabilities.getMaxAnisotropy())
+        this.scene.add(this.desert.group)
 
         this.animate()
     }
@@ -148,18 +150,30 @@ export class Engine{
     }
     private animate = () => {
         const speed = this.carController.getSpeed()
+        const vx = this.carController.getLateralSpeed()
         this.animationFrameId = requestAnimationFrame(this.animate)
         const delta = this.clock.getDelta()
-        this.road.update(delta,speed)
-        this.desertProps.update(delta,speed);
+        this.desert.update(delta,speed,vx)
+        this.desertProps.update(delta,speed,vx);
         this.carController.update(delta)
         this.cameraController.update(delta)
         this.skyTitle.update(delta);
+        this.tireTrails.update(
+            delta,
+            speed,
+            this.car.group.position.x,
+            this.carController.getYaw(),
+            this.carController.getSteer(),
+            !this.isDriving,
+            vx
+        )
         this.renderer.render(this.scene, this.camera)
     }
 
     public startDriving() {
+        this.isDriving = true;
         this.cameraController.setMode('driving');
+        this.carController.setEnabled(true)
         this.skyTitle.hideOnDrive();
     }
 
@@ -175,5 +189,11 @@ export class Engine{
 
         this.disposed = true;
         this.skyTitle.dispose();
+
+        this.desert.dispose()
+        this.desertProps.dispose()
+
+        this.carController.dispose()
+        this.tireTrails.dispose()
     }
 }
