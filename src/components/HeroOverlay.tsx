@@ -9,11 +9,6 @@ export default function HeroOverlay({
   return (
     <div className="game-menu">
       <div className="game-menu-frame" />
-
-      <section className="game-title">
-        <h1>Mad Max:Furry Road</h1>
-      </section>
-
       <div className="game-actions">
         <button onClick={onEnterGame}>
           ENTER GAME <span>→</span>

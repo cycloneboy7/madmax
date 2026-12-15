@@ -8,11 +8,14 @@ export class CameraController {
 
     private mode: CameraMode = 'menu'
 
-    private menuOffset = new THREE.Vector3(4.6, 4.9, -15.5)
+    private menuOffset = new THREE.Vector3(2.45, 1.32, 5.55)
     private drivingOffset = new THREE.Vector3(0,3.5,8)
 
-    private menuLookOffset = new THREE.Vector3(0,1,-1)
+    private menuLookOffset = new THREE.Vector3(1.65,1.48,-7.2)
     private drivinglookOffset = new THREE.Vector3(0,1,-8)
+
+    private menuRoll = 0.115
+    private currentRoll = 0.115
 
     constructor(camera: THREE.PerspectiveCamera, car: THREE.Group) {
         this.camera = camera;
@@ -55,5 +58,9 @@ export class CameraController {
         this.camera.lookAt(
             this.camera.position.clone().add(currentLook)
         );
+
+        const targetRoll = this.mode === 'menu' ? this.menuRoll:0
+        this.currentRoll = THREE.MathUtils.lerp(this.currentRoll, targetRoll,smoothness)
+        this.camera.rotateZ(this.currentRoll)
     }
 }

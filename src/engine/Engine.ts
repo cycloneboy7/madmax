@@ -8,6 +8,7 @@ import { Sun } from '../Scene/Sun.ts'
 import { Road } from '../Scene/Road.ts';
 import { CarController } from '../controls/CarController.ts';
 import { CameraController } from '../controls/CameraController.ts';
+import { SkyTitle } from '../Scene/skyTitle.ts'
 
 export class Engine{
     private scene: THREE.Scene;
@@ -20,13 +21,15 @@ export class Engine{
     private carController!: CarController
     private cameraController !: CameraController
     private resizeObserver: ResizeObserver | null = null
+    private skyTitle!: SkyTitle
+    private disposed = false
 
     constructor(container: HTMLElement) {
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x202030);
 
         this.camera = new THREE.PerspectiveCamera(
-            75,
+            44,
             window.innerWidth / window.innerHeight,
             0.1,
             1000
@@ -92,6 +95,14 @@ export class Engine{
         const sun = new Sun()
         this.scene.add(sun.group)
 
+        //Text
+        this.skyTitle = new SkyTitle(this.renderer.capabilities.getMaxAnisotropy());
+        this.scene.add(this.skyTitle.group);
+
+        document.fonts?.ready.then(() => {
+            if (!this.disposed) this.skyTitle.redraw();
+        });
+
         //car model
         const car = new Car();
 
@@ -143,11 +154,13 @@ export class Engine{
         this.desertProps.update(delta,speed);
         this.carController.update(delta)
         this.cameraController.update(delta)
+        this.skyTitle.update(delta);
         this.renderer.render(this.scene, this.camera)
     }
 
     public startDriving() {
         this.cameraController.setMode('driving');
+        this.skyTitle.hideOnDrive();
     }
 
     public dispose() {
@@ -159,5 +172,8 @@ export class Engine{
         this.resizeObserver = null
         this.renderer.dispose();
         this.renderer.domElement.remove();
+
+        this.disposed = true;
+        this.skyTitle.dispose();
     }
 }
