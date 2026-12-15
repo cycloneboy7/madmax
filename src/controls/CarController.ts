@@ -34,6 +34,7 @@ export class CarController {
     private wheelAngle = 0;
     private elapsed = 0;
     private enabled = false;
+    private stopped = false;
 
     constructor(car: THREE.Group,
         wheelGroups: THREE.Group[] = [],
@@ -49,6 +50,13 @@ export class CarController {
 
     public setEnabled(enabled:boolean) {
         this.enabled = enabled
+        if(!enabled) {
+            this.keys = {left:false, right: false, accelerate: false, brake:false}
+        }
+    }
+
+    public setStopped(stopped: boolean) {
+        this.stopped = stopped;
     }
 
     private onKeyDown = (event: KeyboardEvent) => {
@@ -85,13 +93,17 @@ export class CarController {
         const dt = Math.min(Math.max(delta,0.001), 0.1)
         this.elapsed += dt
 
-        if (this.enabled && this.keys.accelerate) {
+        if (this.stopped) {
+            this.speed = THREE.MathUtils.damp(this.speed,0,6.0,dt)
+            if(this.speed < 0.05) this.speed = 0
+        } else if (this.enabled && this.keys.accelerate) {
             this.speed += this.ACCELERATION * dt
         } else if (this.enabled && this.keys.brake) {
             this.speed -= this.BRAKING * dt
         } else {
             this.speed = THREE.MathUtils.damp(this.speed,this.CRUISE_SPEED, this.RETURN_DAMP,dt)
         }
+
         this.speed = THREE.MathUtils.clamp(this.speed,this.MIN_SPEED, this.MAX_SPEED)
         const boostTarget = this.enabled && this.keys.accelerate ? 1 : 0;
         this.boostFactor = THREE.MathUtils.damp(this.boostFactor, boostTarget, 4.5, dt);

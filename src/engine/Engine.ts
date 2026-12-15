@@ -161,7 +161,7 @@ export class Engine{
         this.desert.update(worldX, worldDistance)
         this.desertProps.update(delta, speed, vx, worldX, worldDistance);
         this.cameraController.update(delta)
-        this.skyTitle.update(delta);
+        this.skyTitle.update(delta, this.car.group.position.x,this.car.group.position.y);
         this.tireTrails.update(
             delta,
             speed,
@@ -178,8 +178,17 @@ export class Engine{
     public startDriving() {
         this.isDriving = true;
         this.cameraController.setMode('driving');
-        this.carController.setEnabled(true)
+        this.carController.setStopped(false);
+        this.carController.setEnabled(true);
         this.skyTitle.hideOnDrive();
+    }
+
+    public returnToMenu() {
+        this.isDriving = false;
+        this.cameraController.setMode('menu');
+        this.carController.setEnabled(false);
+        this.carController.setStopped(true);
+        this.skyTitle.showOnMenu();
     }
 
     public dispose() {

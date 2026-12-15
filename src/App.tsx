@@ -19,10 +19,21 @@ function App() {
     };
   }, [])
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && gameStarted) {
+        engineRef.current?.returnToMenu();
+        setGameStarted(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [gameStarted]);
+
   const HandleEnterGame = () => {
-      engineRef.current?.startDriving()
-      setGameStarted(true)
-  }
+    engineRef.current?.startDriving();
+    setGameStarted(true);
+  };
 
 
   return (

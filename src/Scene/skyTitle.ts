@@ -43,7 +43,7 @@ export class SkyTitle{
     }
 
     private draw(kicker: string, line1: string, line2: string){
-        const ctx = this.canvas.getContext('2d')
+        const ctx = this.canvas.getContext('2d')!
         const w = this.canvas.width
         const h = this.canvas.height
         ctx.clearRect(0,0,w,h)
@@ -84,6 +84,11 @@ export class SkyTitle{
         ctx.restore();
     }
 
+    public showOnMenu() {
+        this.isDriving = false;
+        this.mesh.visible = true;
+    }
+
     public redraw() {
         this.draw('A LOVELY DAY','MAD MAX', 'FURRY ROAD')
         this.texture.needsUpdate =true;
@@ -93,11 +98,18 @@ export class SkyTitle{
         this.isDriving = true;
     }
 
-    public update(delta: number) {
-        if(!this.isDriving || !this.mesh.visible) return;
-        this.material.opacity = Math.max(0,this.material.opacity - delta * 2.5)
-        
-        if(this.material.opacity <= 0.01) this.mesh.visible = false;
+    public update(delta: number, carX = 0, carY = 0) {
+
+        this.mesh.position.x = carX + 4.6;
+        this.mesh.position.y = carY + 4.9
+
+        if (this.isDriving) {
+            if(!this.mesh.visible) return;
+            this.material.opacity = Math.max(0,this.material.opacity - delta * 2.25)
+            if (this.material.opacity <= 0.01) this.mesh.visible = false
+        } else if (this.material.opacity < 0.97) {
+            this.material.opacity = Math.min(0.97,this.material.opacity + delta * 2.5)
+        }
     }
 
     public dispose() {
