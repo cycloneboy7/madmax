@@ -149,13 +149,17 @@ export class Engine{
         this.renderer.setSize(width,height,false)
     }
     private animate = () => {
-        const speed = this.carController.getSpeed()
-        const vx = this.carController.getLateralSpeed()
         this.animationFrameId = requestAnimationFrame(this.animate)
         const delta = this.clock.getDelta()
-        this.desert.update(delta,speed,vx)
-        this.desertProps.update(delta,speed,vx);
         this.carController.update(delta)
+
+        const speed = this.carController.getSpeed()
+        const vx = this.carController.getLateralSpeed()
+        const worldX = this.carController.getWorldX()
+        const worldDistance = this.carController.getWorldDistance()
+
+        this.desert.update(worldX, worldDistance)
+        this.desertProps.update(delta, speed, vx, worldX, worldDistance);
         this.cameraController.update(delta)
         this.skyTitle.update(delta);
         this.tireTrails.update(
@@ -165,7 +169,8 @@ export class Engine{
             this.carController.getYaw(),
             this.carController.getSteer(),
             !this.isDriving,
-            vx
+            worldX,
+            worldDistance
         )
         this.renderer.render(this.scene, this.camera)
     }

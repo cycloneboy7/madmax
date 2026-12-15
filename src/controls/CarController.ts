@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getDesertHeight, getDesertSlope } from '../Scene/Desert.ts';
+import { getDesertHeight } from '../Scene/Desert.ts';
 
 export class CarController {
     private car: THREE.Group;
@@ -42,6 +42,7 @@ export class CarController {
         this.car = car;
         this.wheelGroups = wheelGroups
         this.frontPivots = frontPivots
+        this.car.position.y = getDesertHeight(0, 0) + 0.03;
         window.addEventListener('keydown', this.onKeyDown)
         window.addEventListener('keyup', this.onKeyUp)
     }
@@ -107,27 +108,40 @@ export class CarController {
 
         const sampleX = this.lateralX + this.worldX;
         const sampleZ = -this.worldDistance;
-        const groundY = getDesertHeight(sampleX, sampleZ);
-        const slope = getDesertSlope(sampleX, sampleZ);
+        const hc = getDesertHeight(sampleX, sampleZ);
+        const fl = getDesertHeight(sampleX - 0.94, sampleZ - 1.32);
+        const fr = getDesertHeight(sampleX + 0.94, sampleZ - 1.32);
+        const rl = getDesertHeight(sampleX - 0.94, sampleZ + 1.32);
+        const rr = getDesertHeight(sampleX + 0.94, sampleZ + 1.32);
+
+        const hFront = (fl + fr) * 0.5;
+        const hRear = (rl + rr) * 0.5;
+        const hLeft = (fl + rl) * 0.5;
+        const hRight = (fr + rr) * 0.5;
+
+        const pitchSlope = Math.atan2(hFront - hRear, 2.64);
+        const rollSlope = Math.atan2(hRight - hLeft, 1.88);
+        const supportY = Math.max(hc, (hFront + hRear) * 0.5) + 0.03;
 
         const targetYaw = THREE.MathUtils.clamp(-this.steer * 0.24, -0.35, 0.35);
         this.yaw = THREE.MathUtils.damp(this.yaw, targetYaw, 6.5, dt);
 
-        const targetRoll = THREE.MathUtils.clamp(slope.roll * 0.75 - this.steer * 0.085, -0.25, 0.25);
-        this.bodyRoll = THREE.MathUtils.damp(this.bodyRoll, targetRoll, 6.5, dt);
+        const targetRoll = THREE.MathUtils.clamp(rollSlope * 0.85 - this.steer * 0.085, -0.28, 0.28);
+        this.bodyRoll = THREE.MathUtils.damp(this.bodyRoll, targetRoll, 8.5, dt);
 
         const brakeSquat = this.enabled && this.keys.brake ? -0.025 : 0;
         const targetPitch = THREE.MathUtils.clamp(
-            slope.pitch * 0.75 + this.boostFactor * 0.028 + brakeSquat,
-            -0.25,
-            0.25
+            pitchSlope * 0.85 + this.boostFactor * 0.028 + brakeSquat,
+            -0.28,
+            0.28
         );
-        this.bodyPitch = THREE.MathUtils.damp(this.bodyPitch, targetPitch, 6.5, dt);
+        this.bodyPitch = THREE.MathUtils.damp(this.bodyPitch, targetPitch, 8.5, dt);
 
         const microBounce = Math.sin(this.elapsed * 22) * 0.006 * (this.speed / this.MAX_SPEED);
 
         this.car.position.x = this.lateralX;
-        this.car.position.y = THREE.MathUtils.damp(this.car.position.y, groundY + microBounce, 12, dt);
+        const smoothedY = THREE.MathUtils.damp(this.car.position.y, supportY + microBounce, 20, dt);
+        this.car.position.y = Math.max(smoothedY, supportY);
         this.car.rotation.set(this.bodyPitch, this.yaw, this.bodyRoll);
         
         const wheelRadius = 0.42;
@@ -138,6 +152,14 @@ export class CarController {
         for (const pivot of this.frontPivots) {
             pivot.rotation.y = -this.steer * 0.35;
         }
+    }
+
+    public getWorldX(): number {
+        return this.worldX;
+    }
+
+    public getWorldDistance(): number {
+        return this.worldDistance;
     }
 
     public getLateralSpeed(): number {

@@ -108,7 +108,7 @@ export class Desert {
         this.colorMap.anisotropy = maxAnisotropy
         this.toonGrad = createToonGradientMap([118, 188, 255])
 
-        this.geometry = new THREE.PlaneGeometry(this.width, this.depth, 84, 84)
+        this.geometry = new THREE.PlaneGeometry(this.width, this.depth, 112, 112)
         this.geometry.rotateX(-Math.PI / 2)
         this.geometry.translate(0, 0, -75)
 
@@ -154,9 +154,9 @@ export class Desert {
         normAttr.needsUpdate = true
     }
 
-    public update(delta: number, speed: number, lateralSpeed = 0) {
-        this.worldDistance += speed * delta;
-        this.worldX += lateralSpeed * delta
+    public update(worldX: number, worldDistance: number) {
+        this.worldX = worldX;
+        this.worldDistance = worldDistance;
         this.updateDunes()
 
         this.colorMap.offset.x = (this.worldX * (this.repeatX/this.width))%1

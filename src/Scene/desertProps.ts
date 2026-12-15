@@ -568,9 +568,15 @@ export class DesertProps {
         }
         inst.instanceMatrix.needsUpdate = true;
     }
-    public update(delta: number, speed: number, lateralSpeed = 0) {
-        this.worldDistance += speed * delta
-        this.worldX += lateralSpeed * delta
+    public update(
+        delta: number,
+        speed: number,
+        lateralSpeed = 0,
+        worldX?: number,
+        worldDistance?: number
+    ) {
+        this.worldDistance = worldDistance ?? this.worldDistance + speed * delta;
+        this.worldX = worldX ?? this.worldX + lateralSpeed * delta;
         this.elapsedSeconds += delta
 
         this.updateBatch(this.bushesInst0, this.specs0)

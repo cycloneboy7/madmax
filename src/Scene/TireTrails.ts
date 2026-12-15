@@ -155,11 +155,14 @@ export class TireTrails {
         carYaw: number,
         steer: number,
         isMenu = false,
-        lateralSpeed = 0
+        worldX?: number,
+        worldDistance?: number
     ) {
         const distDelta = speed * delta;
-        this.worldDistance += distDelta;
-        this.worldX += lateralSpeed * delta;
+        this.worldDistance = worldDistance ?? this.worldDistance + distDelta;
+        if (worldX !== undefined) {
+            this.worldX = worldX;
+        }
         this.accumDist += distDelta;
 
         while (this.accumDist >= this.zStep) {
