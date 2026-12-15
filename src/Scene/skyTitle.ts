@@ -15,7 +15,7 @@ export class SkyTitle{
         this.canvas = document.createElement('canvas')
         this.canvas.width = 1600;
         this.canvas.height = 900;
-        this.draw('A lOVELY DAY','MAD MAX', 'FURRY ROAD')
+        this.draw('A LOVELY DAY','MAD MAX', 'FURRY ROAD')
 
         this.texture = new THREE.CanvasTexture(this.canvas);
         this.texture.colorSpace = THREE.SRGBColorSpace;
@@ -85,7 +85,7 @@ export class SkyTitle{
     }
 
     public redraw() {
-        this.draw('A lOVELY DAY','MAD MAX', 'FURRY ROAD')
+        this.draw('A LOVELY DAY','MAD MAX', 'FURRY ROAD')
         this.texture.needsUpdate =true;
     }
 

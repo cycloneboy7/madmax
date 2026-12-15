@@ -16,7 +16,7 @@ export default function HeroOverlay({
       </div>
 
       <footer className="game-footer">
-        <span>AN OPEN ROAD EXPERIENCE</span>
+        <span>UNOFFICIAL FAN-MADE TRIBUTE — NOT AFFILIATED WITH WARNER BROS. OR MAD MAX</span>
       </footer>
     </div>
   );
