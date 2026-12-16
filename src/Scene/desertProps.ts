@@ -405,6 +405,9 @@ export class DesertProps {
 
     private readonly cactusSpecs: CactusSpec[];
     private readonly cactusInst: THREE.InstancedMesh;
+    private readonly cactusHit: Uint8Array;
+    private readonly cactusScreenX: Float32Array;
+    private readonly cactusScreenZ: Float32Array;
 
     private readonly dustCount = 100;
     private readonly dustGeo: THREE.BufferGeometry;
@@ -465,6 +468,9 @@ export class DesertProps {
         this.group.add(this.bushesInst0, this.bushesInst1)
 
         this.cactusSpecs = generateCatcusSpecs(4099)
+        this.cactusHit = new Uint8Array(this.cactusSpecs.length)
+        this.cactusScreenX = new Float32Array(this.cactusSpecs.length)
+        this.cactusScreenZ = new Float32Array(this.cactusSpecs.length)
 
         const cactusTex = createCartoonCactusTexture()
         cactusTex.anisotropy = maxAnisotropy
@@ -541,15 +547,43 @@ export class DesertProps {
             const c = this.cactusSpecs[i];
             const x = wrapCoord(c.x - this.worldX, -MAX_SCATTER_X, spanX);
             const z = wrapCoord(c.baseZ + this.worldDistance, minZ, LOOP_LENGTH);
+            this.cactusScreenX[i] = x;
+            this.cactusScreenZ[i] = z;
+
+            // Respawn smashed cacti once they wrap back into the far horizon
+            if (this.cactusHit[i] && z < -40) {
+                this.cactusHit[i] = 0;
+            }
+
             const y = getDesertHeight(x + this.worldX, z - this.worldDistance) - 0.06;
 
             this.dummy.position.set(x, y, z);
             this.dummy.rotation.set(c.tiltX, c.yaw, c.tiltZ);
-            this.dummy.scale.setScalar(c.scale);
+            this.dummy.scale.setScalar(this.cactusHit[i] ? 0 : c.scale);
             this.dummy.updateMatrix();
             this.cactusInst.setMatrixAt(i, this.dummy.matrix);
         }
         this.cactusInst.instanceMatrix.needsUpdate = true;
+    }
+
+    public checkCactusCollision(playerX: number): number | null {
+        for (let i = 0; i < this.cactusSpecs.length; i++) {
+            if (this.cactusHit[i]) continue;
+            const x = this.cactusScreenX[i];
+            const z = this.cactusScreenZ[i];
+            const hitHalfWidth = 1.05 + 0.35 * this.cactusSpecs[i].scale;
+
+            if (z > -2.3 && z < 1.8 && Math.abs(x - playerX) < hitHalfWidth) {
+                this.cactusHit[i] = 1;
+                return x;
+            }
+        }
+        return null;
+    }
+
+    public resetCacti() {
+        this.cactusHit.fill(0);
+        this.updateCactusBatch();
     }
     private updateBatch(inst: THREE.InstancedMesh, specs: BushSpec[]) {
         const minZ = NEAR_Z - LOOP_LENGTH;

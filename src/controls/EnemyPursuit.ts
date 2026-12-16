@@ -38,6 +38,7 @@ export interface EnemyStepContext {
 export interface PursuitDirector {
   nextAttackerIndex: number;
   cooldown: number;
+  prevWorldX: number;
 }
 
 export interface EnemyStepResult {
@@ -117,7 +118,7 @@ export function createInitialEnemyPack(): EnemyCarState[] {
 }
 
 export function createInitialDirector(): PursuitDirector {
-  return { nextAttackerIndex: 0, cooldown: 3.2 };
+  return { nextAttackerIndex: 0, cooldown: 3.2, prevWorldX: 0 };
 }
 
 export function stepEnemyPack(
@@ -128,7 +129,8 @@ export function stepEnemyPack(
 ): EnemyStepResult {
   const dt = THREE.MathUtils.clamp(rawDt, 0.001, 0.1);
   const next: EnemyCarState[] = [];
-  const nextDirector: PursuitDirector = { ...director };
+  const deltaWorldX = ctx.worldX - director.prevWorldX;
+  const nextDirector: PursuitDirector = { ...director, prevWorldX: ctx.worldX };
   let hitPlayerByX: number | null = null;
 
   const someoneAttacking = enemies.some((e) => e.attackPhase !== 'chase');
@@ -154,7 +156,7 @@ export function stepEnemyPack(
     if (i === triggerIndex) {
       attackPhase = 'telegraph';
       phaseTimer = 0;
-      lockX = ctx.playerX;
+      lockX = ctx.playerX + ctx.worldX;
     }
 
     const surgeZ = Math.sin(ctx.elapsedSeconds * 0.75 + e.phase) * 0.65;
@@ -165,12 +167,16 @@ export function stepEnemyPack(
     let desiredZ = Math.max(3.6, e.targetChaseZ + surgeZ + boostLag + menuRetreat);
     let desiredX = THREE.MathUtils.clamp(ctx.playerX + e.preferredOffsetX + weaveX, -7.5, 7.5);
     let maxCatchupVel = 7.5;
+    let worldLocked = false;
 
     if (attackPhase === 'telegraph') {
-      if (phaseTimer < 0.65) {
-        lockX = expDamp(lockX, ctx.playerX, 6.0, dt);
+      // Track player's world lane for the first 0.55s, then lock it for the final 0.50s
+      if (phaseTimer < 0.55) {
+        lockX = expDamp(lockX, ctx.playerX + ctx.worldX, 6.5, dt);
+      } else {
+        worldLocked = true;
       }
-      desiredX = lockX;
+      desiredX = lockX - ctx.worldX;
       desiredZ = 5.4;
       maxCatchupVel = 9.0;
 
@@ -179,15 +185,18 @@ export function stepEnemyPack(
         phaseTimer = 0;
       }
     } else if (attackPhase === 'lunge') {
-      desiredX = lockX;
-      desiredZ = -5.2;
-      maxCatchupVel = e.archetype === 'warrig' ? 16.5 : 19.5;
+      worldLocked = true;
+      desiredX = lockX - ctx.worldX;
+      // Boosting (W) helps outrun the lunge; steering (A/D) dodges out of the locked world lane
+      desiredZ = ctx.playerBoostFactor > 0.6 ? 5.8 : -5.2;
+      const baseLungeVel = e.archetype === 'warrig' ? 16.5 : 19.5;
+      maxCatchupVel = Math.max(2.0, baseLungeVel - ctx.playerBoostFactor * 14.5);
 
-      if (Math.abs(e.relZ) < 2.2 && Math.abs(e.x - ctx.playerX) < 1.65) {
+      if (Math.abs(e.relZ) < 2.0 && Math.abs(e.x - ctx.playerX) < 1.35) {
         hitPlayerByX = e.x;
         attackPhase = 'recover';
         phaseTimer = 0;
-      } else if (e.relZ <= -4.0 || phaseTimer >= 1.35) {
+      } else if (e.relZ <= -4.0 || phaseTimer >= 1.25) {
         attackPhase = 'recover';
         phaseTimer = 0;
       }
@@ -208,10 +217,11 @@ export function stepEnemyPack(
     const desiredRelVz = THREE.MathUtils.clamp(zError * 2.2, -maxCatchupVel, 9.0);
     const relVz = expDamp(e.relVz, desiredRelVz, attackPhase === 'lunge' ? 6.5 : 2.9, dt);
 
-    const xError = desiredX - e.x;
+    const baseX = worldLocked ? e.x - deltaWorldX : e.x;
+    const xError = desiredX - baseX;
     const vx = expDamp(e.vx, THREE.MathUtils.clamp(xError * 3.0, -7.5, 7.5), 4.5, dt);
 
-    let x = e.x + vx * dt;
+    let x = baseX + vx * dt;
     let relZ = e.relZ + relVz * dt;
 
     if (attackPhase !== 'lunge') {
@@ -231,7 +241,8 @@ export function stepEnemyPack(
       }
     }
 
-    x = THREE.MathUtils.clamp(x, -8.5, 8.5);
+    const wideBounds = worldLocked || attackPhase === 'recover';
+    x = THREE.MathUtils.clamp(x, wideBounds ? -18.0 : -8.5, wideBounds ? 18.0 : 8.5);
     relZ = THREE.MathUtils.clamp(relZ, -5.0, 22.0);
 
     const enemyForwardSpeed = Math.max(0, ctx.playerSpeed - relVz);

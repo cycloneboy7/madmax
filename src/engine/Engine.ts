@@ -17,6 +17,7 @@ import {
     type PursuitDirector,
 } from '../controls/EnemyPursuit.ts';
 import { WastelandEnemies } from '../Scene/WastelandEnemies.ts';
+import { SoundEngine } from '../Scene/audio/SoundEngine.ts';
 
 export interface GameHudState {
   armor: number;
@@ -54,6 +55,9 @@ export class Engine{
     private gameOver = false;
     private onHudChange?: (hud: GameHudState) => void;
 
+
+    private sound: SoundEngine;
+    private prevWarning = false;
     constructor(container: HTMLElement, onHudChange?: (hud: GameHudState) => void) {
         this.onHudChange = onHudChange;
         this.scene = new THREE.Scene();
@@ -66,7 +70,11 @@ export class Engine{
             1000
         );
 
-        this.camera.position.z = 5;
+        this.camera.position.z = 5; 
+
+        //sound
+        const savedMuted = localStorage.getItem('madmax_muted') === '1'
+        this.sound = new SoundEngine(savedMuted);
 
         //light
         const ambient = new THREE.AmbientLight(0xffffff, 1.5)
@@ -211,6 +219,14 @@ export class Engine{
             this.invulnTimer = Math.max(0, this.invulnTimer - delta);
         }
 
+        this.sound.updateLoop(
+            speed,
+            this.carController.getBoostFactor(),
+            this.carController.getSteer(),
+            this.isDriving && !this.gameOver
+        );
+
+        const wasLunging = this.enemyPack.some((e) => e.attackPhase === 'lunge');
         const stepRes = stepEnemyPack(
             this.enemyPack,
             this.director,
@@ -228,18 +244,26 @@ export class Engine{
         this.enemyPack = stepRes.enemies;
         this.director = stepRes.director;
 
-        if (stepRes.hitPlayerByX !== null && this.invulnTimer <= 0 && !this.gameOver && this.isDriving) {
-            this.armor = Math.max(0, this.armor - 1);
-            this.invulnTimer = 1.4;
-            this.cameraController.triggerShake(0.55);
-            this.carController.applyImpact(stepRes.hitPlayerByX);
+        if (stepRes.telegraphActive && !this.prevWarning && !this.gameOver) {
+            this.sound.playWarningHorn();
+        }
+        this.prevWarning = stepRes.telegraphActive;
 
-            if (this.armor <= 0) {
-                this.gameOver = true;
-                this.isDriving = false;
-                this.carController.setEnabled(false);
-                this.carController.setStopped(true);
-            }
+        if (stepRes.hitPlayerByX !== null) {
+            this.applyPlayerDamage(stepRes.hitPlayerByX);
+        } else if (
+            wasLunging &&
+            !stepRes.enemies.some((e) => e.attackPhase === 'lunge')
+        ) {
+            this.sound.playDodgeWhoosh();
+        }
+
+        const cactusHitX =
+            this.isDriving && !this.gameOver
+                ? this.desertProps.checkCactusCollision(this.car.group.position.x)
+                : null;
+        if (cactusHitX !== null) {
+            this.applyPlayerDamage(cactusHitX);
         }
 
         this.wastelandEnemies.update(this.enemyPack, worldX, worldDistance, this.elapsedSeconds);
@@ -253,6 +277,25 @@ export class Engine{
             hitFlash: this.invulnTimer > 1.15,
             gameOver: this.gameOver,
         });
+
+    }
+
+    private applyPlayerDamage(impactX: number) {
+        if (this.invulnTimer > 0 || this.gameOver || !this.isDriving) return;
+        this.armor = Math.max(0, this.armor - 1);
+        this.invulnTimer = 1.4;
+        this.cameraController.triggerShake(0.55);
+        this.carController.applyImpact(impactX);
+
+        const isFatal = this.armor <= 0;
+        this.sound.playHit(isFatal);
+
+        if (isFatal) {
+            this.gameOver = true;
+            this.isDriving = false;
+            this.carController.setEnabled(false);
+            this.carController.setStopped(true);
+        }
     }
 
     public startDriving() {
@@ -261,6 +304,8 @@ export class Engine{
         this.carController.setStopped(false);
         this.carController.setEnabled(true);
         this.skyTitle.hideOnDrive();
+        this.sound.unlock()
+        this.sound.playUiClick()
     }
 
     public returnToMenu() {
@@ -269,6 +314,8 @@ export class Engine{
         this.carController.setEnabled(false);
         this.carController.setStopped(true);
         this.skyTitle.showOnMenu();
+        this.sound.playUiClick()
+        this.prevWarning = false
     }
 
     public restartGame() {
@@ -278,9 +325,23 @@ export class Engine{
         this.isDriving = true;
         this.enemyPack = createInitialEnemyPack();
         this.director = createInitialDirector();
+        this.desertProps.resetCacti();
         this.carController.reset();
         this.cameraController.setMode('driving');
         this.skyTitle.hideOnDrive();
+        this.sound.unlock();
+        this.sound.playUiClick();
+        this.prevWarning = false;
+    }
+
+    public setMuted(muted: boolean) {
+        this.sound.unlock();
+        this.sound.setMuted(muted);
+        localStorage.setItem('madmax_muted', muted ? '1' : '0');
+    }
+
+    public isMuted(): boolean {
+        return this.sound.isMuted();
     }
 
     public dispose() {
@@ -302,5 +363,7 @@ export class Engine{
         this.carController.dispose()
         this.tireTrails.dispose()
         this.wastelandEnemies.dispose()
+
+        this.sound.dispose()
     }
 }

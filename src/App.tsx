@@ -83,7 +83,7 @@ function App() {
 
           <div className="hud-panel">
             <div className="hud-armor">
-              <span className="hud-label">ARMOR</span>
+              <span className="hud-label">LIVES</span>
               <div className="hud-pips">
                 {Array.from({ length: hud.maxArmor }).map((_, i) => (
                   <span
@@ -104,7 +104,6 @@ function App() {
       {hud.gameOver && (
         <div className="gameover-overlay">
           <div className="gameover-card">
-            <span className="gameover-kicker">Run Ended</span>
             <h2 className="gameover-title">Wasted</h2>
             <p className="gameover-stat">{hud.distanceMeters} M SURVIVED</p>
             <div className="gameover-actions">
