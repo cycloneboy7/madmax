@@ -71,7 +71,7 @@ function generateBushSpecs(seed = 2077): BushSpec[] {
         });
     }
 
-    for (let i = 0; i < 112; i++) {
+    for (let i = 0; i < 90; i++) {
         const side = rand() > 0.5 ? 1 : -1;
         const x =
             side * (MIN_CORRIDOR_CLEARANCE + Math.pow(rand(), 1.2) * (MAX_SCATTER_X - MIN_CORRIDOR_CLEARANCE));
@@ -263,7 +263,7 @@ function generateCatcusSpecs(seed = 4099): CactusSpec[] {
         })
     }
 
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 50; i++) {
         const side = rand() > 0.5 ? 1 : -1
         const x = side * (3.8 + Math.pow(rand(), 1.25) * (MAX_SCATTER_X - 3.8))
         cacti.push({
