@@ -9,6 +9,23 @@ import { CarController } from '../controls/CarController.ts';
 import { CameraController } from '../controls/CameraController.ts';
 import { SkyTitle } from '../Scene/skyTitle.ts'
 import { TireTrails } from '../Scene/TireTrails.ts';
+import {
+    createInitialDirector,
+    createInitialEnemyPack,
+    stepEnemyPack,
+    type EnemyCarState,
+    type PursuitDirector,
+} from '../controls/EnemyPursuit.ts';
+import { WastelandEnemies } from '../Scene/WastelandEnemies.ts';
+
+export interface GameHudState {
+  armor: number;
+  maxArmor: number;
+  distanceMeters: number;
+  warning: boolean;
+  hitFlash: boolean;
+  gameOver: boolean;
+}
 
 export class Engine{
     private scene: THREE.Scene;
@@ -26,8 +43,19 @@ export class Engine{
     private car!: Car
     private tireTrails!: TireTrails
     private isDriving = false
+    private enemyPack: EnemyCarState[] = createInitialEnemyPack();
+    private wastelandEnemies!: WastelandEnemies;
+    private elapsedSeconds = 0;
 
-    constructor(container: HTMLElement) {
+    private director: PursuitDirector = createInitialDirector();
+    private armor = 3;
+    private readonly maxArmor = 3;
+    private invulnTimer = 0;
+    private gameOver = false;
+    private onHudChange?: (hud: GameHudState) => void;
+
+    constructor(container: HTMLElement, onHudChange?: (hud: GameHudState) => void) {
+        this.onHudChange = onHudChange;
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x202030);
 
@@ -126,6 +154,12 @@ export class Engine{
         this.tireTrails = new TireTrails()
         this.scene.add(this.tireTrails.group)
 
+        this.wastelandEnemies = new WastelandEnemies(
+            this.enemyPack,
+            this.renderer.capabilities.getMaxAnisotropy()
+        );
+        this.scene.add(this.wastelandEnemies.group);
+
         //desert
         this.desert = new Desert(this.renderer.capabilities.getMaxAnisotropy())
         this.scene.add(this.desert.group)
@@ -172,7 +206,53 @@ export class Engine{
             worldX,
             worldDistance
         )
-        this.renderer.render(this.scene, this.camera)
+        this.elapsedSeconds += delta;
+        if (this.invulnTimer > 0) {
+            this.invulnTimer = Math.max(0, this.invulnTimer - delta);
+        }
+
+        const stepRes = stepEnemyPack(
+            this.enemyPack,
+            this.director,
+            {
+                playerX: this.car.group.position.x,
+                playerSpeed: speed,
+                playerBoostFactor: this.carController.getBoostFactor(),
+                worldX,
+                worldDistance,
+                elapsedSeconds: this.elapsedSeconds,
+                isDriving: this.isDriving,
+            },
+            delta
+        );
+        this.enemyPack = stepRes.enemies;
+        this.director = stepRes.director;
+
+        if (stepRes.hitPlayerByX !== null && this.invulnTimer <= 0 && !this.gameOver && this.isDriving) {
+            this.armor = Math.max(0, this.armor - 1);
+            this.invulnTimer = 1.4;
+            this.cameraController.triggerShake(0.55);
+            this.carController.applyImpact(stepRes.hitPlayerByX);
+
+            if (this.armor <= 0) {
+                this.gameOver = true;
+                this.isDriving = false;
+                this.carController.setEnabled(false);
+                this.carController.setStopped(true);
+            }
+        }
+
+        this.wastelandEnemies.update(this.enemyPack, worldX, worldDistance, this.elapsedSeconds);
+        this.renderer.render(this.scene, this.camera);
+
+        this.onHudChange?.({
+            armor: this.armor,
+            maxArmor: this.maxArmor,
+            distanceMeters: Math.floor(worldDistance),
+            warning: stepRes.telegraphActive && !this.gameOver,
+            hitFlash: this.invulnTimer > 1.15,
+            gameOver: this.gameOver,
+        });
     }
 
     public startDriving() {
@@ -189,6 +269,18 @@ export class Engine{
         this.carController.setEnabled(false);
         this.carController.setStopped(true);
         this.skyTitle.showOnMenu();
+    }
+
+    public restartGame() {
+        this.armor = this.maxArmor;
+        this.invulnTimer = 0;
+        this.gameOver = false;
+        this.isDriving = true;
+        this.enemyPack = createInitialEnemyPack();
+        this.director = createInitialDirector();
+        this.carController.reset();
+        this.cameraController.setMode('driving');
+        this.skyTitle.hideOnDrive();
     }
 
     public dispose() {
@@ -209,5 +301,6 @@ export class Engine{
 
         this.carController.dispose()
         this.tireTrails.dispose()
+        this.wastelandEnemies.dispose()
     }
 }

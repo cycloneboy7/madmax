@@ -166,6 +166,23 @@ export class CarController {
         }
     }
 
+    public applyImpact(attackerX: number) {
+        const pushDir = this.lateralX >= attackerX? 1:-1
+        this.lateralX = THREE.MathUtils.clamp(this.lateralX + pushDir * 1.15, -1.8,1.8)
+        this.bodyRoll += pushDir * 0.18 
+    }
+
+    public reset() {
+        this.speed = this.CRUISE_SPEED
+        this.steer = 0;
+        this.lateralX = 0
+        this.worldX = 0
+        this.worldDistance = 0
+        this.stopped = false;
+        this.enabled = true;
+        this.car.position.set(0, getDesertHeight(0,0) + 0.03,0)
+    }
+
     public getWorldX(): number {
         return this.worldX;
     }
