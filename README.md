@@ -22,4 +22,4 @@ An interactive 3D cel-shaded endless desert driving & pursuit game built with on
 
 ## AI USAGE
 - **3D Models & Core Design:** All primary 3D models and scene geometry (including the muscle car, planet, sun, and overall artistic direction) were created manually without AI-generated 3D assets.
-- **Assistance & Debugging:** AI tools were used strictly as a learning aid to help diagnose and fix TypeScript, WebGL/Three.js, and shader errors that were challenging to troubleshoot as a beginner, as well as for step-by-step guidance on gameplay and audio integration.
+- **Assistance & Debugging:** AI tools were used strictly as a learning aid to help diagnose and fix TypeScript, WebGL/Three.js, and shader errors that were challenging to troubleshoot as a beginner.
